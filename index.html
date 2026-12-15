@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>پنل ضبط خودکار کلاس آنلاین</title>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #111827;
+      --card-2: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --blue: #3b82f6;
+      --blue-d: #2563eb;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Vazirmatn', Tahoma, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.75;
+    }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 20px 16px 60px; }
+    header {
+      background: linear-gradient(135deg, #1e3a8a, #0f766e);
+      border-radius: 18px;
+      padding: 22px 24px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+    header h1 { margin: 0; font-size: 1.45rem; font-weight: 800; }
+    header p { margin: 4px 0 0; font-size: 0.9rem; color: #dbeafe; }
+    .clock-pill {
+      background: rgba(15, 23, 42, 0.45);
+      border: 1px solid rgba(255,255,255,0.2);
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 1.12rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    label { display: block; font-size: 0.84rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    input, select {
+      width: 100%;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 0.9rem;
+    }
+    input:focus, select:focus { outline: 2px solid var(--blue); border-color: var(--blue); }
+    .days-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+    .day-chip {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 0.82rem;
+      user-select: none;
+    }
+    .day-chip input { width: auto; margin-left: 5px; vertical-align: middle; }
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 9px 16px;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #fff;
+      transition: transform 0.12s, opacity 0.15s;
+    }
+    .btn:hover { opacity: 0.92; transform: translateY(-1px); }
+    .btn-blue { background: linear-gradient(135deg, var(--blue), var(--blue-d)); }
+    .btn-green { background: linear-gradient(135deg, #10b981, #059669); }
+    .btn-amber { background: linear-gradient(135deg, #f59e0b, #d97706); }
+    .btn-purple { background: linear-gradient(135deg, #8b5cf6, #6d28d9); }
+    .btn-red { background: rgba(239,68,68,0.2); border: 1px solid rgba(239,68,68,0.5); color: #fecaca; }
+    .btn-ghost { background: var(--card-2); border: 1px solid var(--border); color: var(--text); }
+    .btn-sm { padding: 5px 10px; font-size: 0.78rem; }
+    .row-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid var(--border); text-align: right; vertical-align: middle; }
+    th { color: var(--muted); font-weight: 700; font-size: 0.8rem; }
+    .table-wrap { overflow-x: auto; }
+    .badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+    .b-green { background: rgba(16,185,129,0.2); color: #6ee7b7; }
+    .b-amber { background: rgba(245,158,11,0.2); color: #fde68a; }
+    .b-red { background: rgba(239,68,68,0.2); color: #fca5a5; }
+    .b-blue { background: rgba(59,130,246,0.2); color: #93c5fd; }
+    .hint { font-size: 0.8rem; color: var(--muted); margin-top: 6px; }
+    #toast {
+      position: fixed; bottom: 20px; left: 20px; z-index: 999;
+      background: #0f172a; border: 1px solid var(--blue); border-right: 4px solid var(--green);
+      padding: 11px 16px; border-radius: 10px; font-size: 0.86rem; font-weight: 600;
+      box-shadow: 0 10px 26px rgba(0,0,0,0.45);
+      opacity: 0; pointer-events: none; transform: translateY(10px); transition: all 0.2s;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+    a { color: #60a5fa; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    @media (max-width: 760px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>🎥 پنل مدیریت ضبط خودکار کلاس آنلاین</h1>
+      <p>زیرساخت رایگان ابری با GitHub Actions &bull; خروجی خودکار MP4 و MP3 در تلگرام و آرشیو گیت‌هاب</p>
+    </div>
+    <div class="clock-pill" id="tehranClock">🕒 زمان تهران: --:--:--</div>
+  </header>
+
+  <!-- 1. GitHub Connection -->
+  <section class="card">
+    <h2>
+      <span>🔐 ۱. اتصال به مخزن GitHub</span>
+      <span id="connStatus" class="badge b-amber">متصل نشده</span>
+    </h2>
+    <div class="grid-3">
+      <div>
+        <label>نام کاربری گیت‌هاب (Owner)</label>
+        <input id="ghOwner" placeholder="مثلاً: alireza-dev" dir="ltr" />
+      </div>
+      <div>
+        <label>نام مخزن (Repository)</label>
+        <input id="ghRepo" placeholder="مثلاً: class-recorder" dir="ltr" />
+      </div>
+      <div>
+        <label>توکن دسترسی (GitHub PAT)</label>
+        <input id="ghToken" type="password" placeholder="ghp_... یا github_pat_..." dir="ltr" />
+      </div>
+    </div>
+    <div class="row-actions">
+      <button class="btn btn-blue" onclick="connectAndLoad()">🔗 اتصال و بارگذاری</button>
+      <button class="btn btn-purple" onclick="runBuiltInSelfTest()">🧪 تست سلامت ۱ دقیقه‌ای سیستم (صدا + تصویر)</button>
+      <button class="btn btn-ghost" onclick="triggerSchedulerNow()">⏰ بررسی فوری زمان‌بند</button>
+      <button class="btn btn-red" onclick="clearConfig()">پاک کردن توکن</button>
+    </div>
+    <p class="hint">توکن فقط در مرورگر خودت ذخیره می‌شود. دکمه بنفش بدون نیاز به لینک کلاس واقعی، یک صفحه تست زنده با صدا و انیمیشن را ۱ دقیقه ضبط می‌کند تا مطمئن شوی سرور، صدا، تصویر و تلگرام کاملاً سالم هستند.</p>
+  </section>
+
+  <!-- 2. Add New Class Schedule -->
+  <section class="card">
+    <h2>➕ ۲. افزودن کلاس جدید به برنامه ضبط خودکار</h2>
+    <div class="grid-2">
+      <div>
+        <label>نام درس / جلسه</label>
+        <input id="cTitle" placeholder="مثلاً: فیزیولوژی سلول - دکتر رنجبران" />
+      </div>
+      <div>
+        <label>لینک مستقیم کلاس</label>
+        <input id="cUrl" placeholder="https://..." dir="ltr" />
+      </div>
+    </div>
+    <div class="grid-3" style="margin-top:10px;">
+      <div>
+        <label>نوع سامانه کلاس</label>
+        <select id="cPlatform">
+          <option value="skyroom">اسکای‌روم (Skyroom)</option>
+          <option value="bbb">بیگ‌بلوباتن (BigBlueButton / LMS)</option>
+          <option value="adobe_connect">ادوبی کانکت (Adobe Connect)</option>
+          <option value="google_meet">گوگل میت (Google Meet)</option>
+          <option value="generic">عمومی / تست (Generic)</option>
+        </select>
+      </div>
+      <div>
+        <label>حالت ضبط</label>
+        <select id="cMode">
+          <option value="video_audio">🎥 ویدیو + صوت (MP4 + MP3)</option>
+          <option value="audio_only">🎧 فقط صوت (MP3 کم‌حجم برای جزوه)</option>
+        </select>
+      </div>
+      <div>
+        <label>نام مهمان هنگام ورود</label>
+        <input id="cGuest" value="دانشجو" />
+      </div>
+    </div>
+    <div class="grid-3" style="margin-top:10px;">
+      <div>
+        <label>نوع تکرار</label>
+        <select id="cType" onchange="toggleScheduleFields()">
+          <option value="weekly">تکرار هفتگی</option>
+          <option value="once">یک‌بار در تاریخ مشخص</option>
+        </select>
+      </div>
+      <div>
+        <label>ساعت شروع (به وقت تهران - ۲۴ ساعته)</label>
+        <input id="cTime" type="time" value="08:00" dir="ltr" />
+      </div>
+      <div>
+        <label>مدت ضبط (دقیقه)</label>
+        <input id="cDuration" type="number" min="1" max="330" value="90" dir="ltr" />
+      </div>
+    </div>
+
+    <div id="weeklyWrap" style="margin-top:10px;">
+      <label>روزهای برگزاری کلاس</label>
+      <div class="days-wrap">
+        <label class="day-chip"><input type="checkbox" value="sat">شنبه</label>
+        <label class="day-chip"><input type="checkbox" value="sun">یکشنبه</label>
+        <label class="day-chip"><input type="checkbox" value="mon">دوشنبه</label>
+        <label class="day-chip"><input type="checkbox" value="tue">سه‌شنبه</label>
+        <label class="day-chip"><input type="checkbox" value="wed">چهارشنبه</label>
+        <label class="day-chip"><input type="checkbox" value="thu">پنجشنبه</label>
+        <label class="day-chip"><input type="checkbox" value="fri">جمعه</label>
+      </div>
+    </div>
+    <div id="onceWrap" style="margin-top:10px; display:none;">
+      <label>تاریخ میلادی کلاس (YYYY-MM-DD)</label>
+      <input id="cDate" type="date" dir="ltr" />
+    </div>
+
+    <div class="row-actions">
+      <button class="btn btn-green" onclick="addClass()">💾 ثبت در برنامه خودکار</button>
+      <button class="btn btn-amber" onclick="testRecordFormNow()">▶ تست ضبط فوری ۲ دقیقه‌ای همین لینک</button>
+    </div>
+  </section>
+
+  <!-- 3. Scheduled Classes List -->
+  <section class="card">
+    <h2>
+      <span>📅 ۳. برنامه کلاس‌های ثبت‌شده</span>
+      <button class="btn btn-ghost btn-sm" onclick="loadSchedules()">🔄 بروزرسانی</button>
+    </h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>وضعیت</th>
+            <th>نام درس</th>
+            <th>سامانه</th>
+            <th>زمان‌بندی (تهران)</th>
+            <th>مدت / حالت</th>
+            <th>عملیات</th>
+          </tr>
+        </thead>
+        <tbody id="schedulesBody">
+          <tr><td colspan="6" style="text-align:center;color:var(--muted);">ابتدا در بخش ۱ به گیت‌هاب متصل شوید.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 4. Live Runs & History -->
+  <section class="card">
+    <h2>
+      <span>📦 ۴. وضعیت ضبط‌های اخیر و آرشیو خروجی‌ها</span>
+      <button class="btn btn-ghost btn-sm" onclick="loadRunsAndHistory()">🔄 بروزرسانی وضعیت</button>
+    </h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>تاریخ (تهران)</th>
+            <th>عنوان</th>
+            <th>مدت واقعی</th>
+            <th>حجم (MP3 / MP4)</th>
+            <th>صدا / تلگرام</th>
+            <th>لینک اجرا و دانلود</th>
+          </tr>
+        </thead>
+        <tbody id="historyBody">
+          <tr><td colspan="6" style="text-align:center;color:var(--muted);">هنوز گزارشی ثبت نشده است.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3 style="font-size:0.95rem;color:var(--muted);margin:18px 0 8px;">⚡ آخرین اجراهای زنده GitHub Actions</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Workflow</th>
+            <th>وضعیت</th>
+            <th>نتیجه</th>
+            <th>زمان ایجاد</th>
+            <th>مشاهده لاگ / دانلود Artifact</th>
+          </tr>
+        </thead>
+        <tbody id="runsBody">
+          <tr><td colspan="5" style="text-align:center;color:var(--muted);">—</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const DAY_FA = { sat:'شنبه', sun:'یکشنبه', mon:'دوشنبه', tue:'سه‌شنبه', wed:'چهارشنبه', thu:'پنجشنبه', fri:'جمعه' };
+let currentSchedules = { timezone: 'Asia/Tehran', utc_offset_minutes: 210, classes: [] };
+let schedulesSha = null;
+let defaultBranch = 'main';
+
+// UTF-8 safe Base64 helpers (prevents corruption of Persian text)
+function utf8ToBase64(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+function base64ToUtf8(b64) {
+  const bin = atob(b64.replace(/\s/g, ''));
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+
+function toast(msg, color = '#10b981') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.borderRightColor = color;
+  el.classList.add('show');
+  clearTimeout(window._tTimer);
+  window._tTimer = setTimeout(() => el.classList.remove('show'), 3800);
+}
+
+function updateTehranClock() {
+  const now = new Date();
+  const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
+  const tehran = new Date(utcMs + 210 * 60000);
+  const pad = n => String(n).padStart(2, '0');
+  const txt = `${tehran.getFullYear()}-${pad(tehran.getMonth()+1)}-${pad(tehran.getDate())} | ${pad(tehran.getHours())}:${pad(tehran.getMinutes())}:${pad(tehran.getSeconds())}`;
+  document.getElementById('tehranClock').textContent = '🕒 تهران: ' + txt;
+}
+setInterval(updateTehranClock, 1000);
+updateTehranClock();
+
+function getCfg() {
+  return {
+    owner: document.getElementById('ghOwner').value.trim(),
+    repo: document.getElementById('ghRepo').value.trim(),
+    token: document.getElementById('ghToken').value.trim()
+  };
+}
+
+function ghHeaders(token) {
+  return {
+    'Authorization': `Bearer ${token}`,
+    'Accept': 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28',
+    'Content-Type': 'application/json'
+  };
+}
+
+function toggleScheduleFields() {
+  const t = document.getElementById('cType').value;
+  document.getElementById('weeklyWrap').style.display = t === 'weekly' ? 'block' : 'none';
+  document.getElementById('onceWrap').style.display = t === 'once' ? 'block' : 'none';
+}
+
+function clearConfig() {
+  localStorage.removeItem('acr_cfg');
+  document.getElementById('ghToken').value = '';
+  document.getElementById('connStatus').textContent = 'قطع شد';
+  document.getElementById('connStatus').className = 'badge b-amber';
+  toast('اطلاعات از مرورگر پاک شد', '#f59e0b');
+}
+
+async function connectAndLoad() {
+  const cfg = getCfg();
+  if (!cfg.owner || !cfg.repo || !cfg.token) {
+    toast('لطفاً نام کاربری، نام مخزن و توکن را کامل وارد کنید', '#ef4444');
+    return;
+  }
+  localStorage.setItem('acr_cfg', JSON.stringify(cfg));
+
+  // Detect default branch automatically (main vs master)
+  try {
+    const repoResp = await fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}`, {
+      headers: ghHeaders(cfg.token)
+    });
+    if (!repoResp.ok) {
+      const err = await repoResp.json().catch(() => ({}));
+      throw new Error(err.message || `HTTP ${repoResp.status}`);
+    }
+    const repoInfo = await repoResp.json();
+    defaultBranch = repoInfo.default_branch || 'main';
+  } catch (e) {
+    document.getElementById('connStatus').textContent = 'خطای اتصال ❌';
+    document.getElementById('connStatus').className = 'badge b-red';
+    toast('خطا در دسترسی به مخزن: ' + e.message, '#ef4444');
+    return;
+  }
+
+  const ok = await loadSchedules();
+  if (ok) {
+    document.getElementById('connStatus').textContent = `متصل ✅ (${defaultBranch})`;
+    document.getElementById('connStatus').className = 'badge b-green';
+    await loadRunsAndHistory();
+  }
+}
+
+async function loadSchedules() {
+  const cfg = getCfg();
+  if (!cfg.owner || !cfg.repo || !cfg.token) return false;
+  try {
+    const r = await fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/schedules.json?ref=${defaultBranch}&t=${Date.now()}`, {
+      headers: ghHeaders(cfg.token)
+    });
+    if (!r.ok) {
+      const err = await r.json().catch(() => ({}));
+      throw new Error(err.message || `HTTP ${r.status}`);
+    }
+    const data = await r.json();
+    schedulesSha = data.sha;
+    currentSchedules = JSON.parse(base64ToUtf8(data.content));
+    renderSchedules();
+    toast('برنامه کلاس‌ها بارگذاری شد ✅');
+    return true;
+  } catch (e) {
+    document.getElementById('connStatus').textContent = 'خطای خواندن ❌';
+    document.getElementById('connStatus').className = 'badge b-red';
+    toast('خطا در خواندن schedules.json: ' + e.message, '#ef4444');
+    return false;
+  }
+}
+
+async function saveSchedules(commitMsg) {
+  const cfg = getCfg();
+  const latest = await fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/schedules.json?ref=${defaultBranch}&t=${Date.now()}`, {
+    headers: ghHeaders(cfg.token)
+  });
+  if (latest.ok) {
+    const ld = await latest.json();
+    schedulesSha = ld.sha;
+  }
+  const contentStr = JSON.stringify(currentSchedules, null, 2);
+  const r = await fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/schedules.json`, {
+    method: 'PUT',
+    headers: ghHeaders(cfg.token),
+    body: JSON.stringify({
+      message: commitMsg || 'Update schedules.json via Web Panel',
+      content: utf8ToBase64(contentStr),
+      sha: schedulesSha,
+      branch: defaultBranch
+    })
+  });
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({}));
+    throw new Error(err.message || `HTTP ${r.status}`);
+  }
+  const res = await r.json();
+  schedulesSha = res.content.sha;
+  renderSchedules();
+}
+
+function renderSchedules() {
+  const tb = document.getElementById('schedulesBody');
+  const list = currentSchedules.classes || [];
+  if (!list.length) {
+    tb.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);">هیچ کلاسی ثبت نشده است.</td></tr>';
+    return;
+  }
+  tb.innerHTML = list.map((c, idx) => {
+    const when = c.schedule_type === 'once'
+      ? `${escapeHtml(c.date)} ساعت ${escapeHtml(c.start_time)}`
+      : `${(c.days || []).map(d => DAY_FA[d] || d).join('، ')} | ساعت ${escapeHtml(c.start_time)}`;
+    const modeLabel = c.record_mode === 'audio_only' ? '🎧 فقط صوت' : '🎥 ویدیو+صوت';
+    const badge = c.enabled
+      ? '<span class="badge b-green">فعال</span>'
+      : '<span class="badge b-amber">متوقف</span>';
+    return `
+      <tr>
+        <td>${badge}</td>
+        <td><strong>${escapeHtml(c.title)}</strong><div class="hint" dir="ltr" style="margin:0;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(c.url)}</div></td>
+        <td><span class="badge b-blue">${escapeHtml(c.platform)}</span></td>
+        <td>${when}</td>
+        <td>${Number(c.duration_minutes) || 60} دقیقه<br><span class="hint">${modeLabel}</span></td>
+        <td>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            <button class="btn btn-amber btn-sm" onclick="runClassNow(${idx})" title="شروع ضبط همین الان">▶ ضبط فوری</button>
+            <button class="btn btn-ghost btn-sm" onclick="toggleClass(${idx})">${c.enabled ? '⏸ توقف' : '✅ فعال'}</button>
+            <button class="btn btn-red btn-sm" onclick="deleteClass(${idx})">🗑️</button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function escapeHtml(s) {
+  return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+async function addClass() {
+  const title = document.getElementById('cTitle').value.trim();
+  const url = document.getElementById('cUrl').value.trim();
+  const platform = document.getElementById('cPlatform').value;
+  const record_mode = document.getElementById('cMode').value;
+  const guest_name = document.getElementById('cGuest').value.trim() || 'دانشجو';
+  const schedule_type = document.getElementById('cType').value;
+  const start_time = document.getElementById('cTime').value;
+  const duration_minutes = parseInt(document.getElementById('cDuration').value, 10) || 60;
+  const days = Array.from(document.querySelectorAll('#weeklyWrap input:checked')).map(i => i.value);
+  const date = document.getElementById('cDate').value;
+
+  if (!title || !url) { toast('نام درس و لینک کلاس الزامی است', '#ef4444'); return; }
+  if (schedule_type === 'weekly' && !days.length) { toast('حداقل یک روز هفته انتخاب کنید', '#ef4444'); return; }
+  if (schedule_type === 'once' && !date) { toast('تاریخ کلاس را انتخاب کنید', '#ef4444'); return; }
+
+  const item = {
+    id: 'cls-' + Date.now().toString(36),
+    title, url, platform, schedule_type, days, date,
+    start_time, duration_minutes, record_mode, guest_name,
+    enabled: true
+  };
+  currentSchedules.classes = currentSchedules.classes || [];
+  currentSchedules.classes.push(item);
+  try {
+    await saveSchedules(`Add class: ${title}`);
+    document.getElementById('cTitle').value = '';
+    document.getElementById('cUrl').value = '';
+    toast('کلاس جدید با موفقیت ذخیره شد ✅');
+  } catch (e) {
+    currentSchedules.classes.pop();
+    toast('خطا در ذخیره: ' + e.message, '#ef4444');
+  }
+}
+
+async function toggleClass(idx) {
+  currentSchedules.classes[idx].enabled = !currentSchedules.classes[idx].enabled;
+  try {
+    await saveSchedules('Toggle class enabled state');
+    toast('وضعیت کلاس تغییر کرد ✅');
+  } catch (e) {
+    toast('خطا: ' + e.message, '#ef4444');
+  }
+}
+
+async function deleteClass(idx) {
+  if (!confirm('این کلاس از برنامه حذف شود؟')) return;
+  const removed = currentSchedules.classes.splice(idx, 1);
+  try {
+    await saveSchedules('Delete class from schedules.json');
+    toast('کلاس حذف شد 🗑️', '#f59e0b');
+  } catch (e) {
+    currentSchedules.classes.splice(idx, 0, ...removed);
+    toast('خطا در حذف: ' + e.message, '#ef4444');
+  }
+}
+
+async function dispatchRecordWorkflow(inputs) {
+  const cfg = getCfg();
+  if (!cfg.owner || !cfg.repo || !cfg.token) {
+    toast('ابتدا به گیت‌هاب متصل شوید', '#ef4444');
+    return;
+  }
+  try {
+    const r = await fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}/actions/workflows/record.yml/dispatches`, {
+      method: 'POST',
+      headers: ghHeaders(cfg.token),
+      body: JSON.stringify({ ref: defaultBranch, inputs })
+    });
+    if (r.status === 204) {
+      toast('🚀 فرمان ضبط به سرور ابری ارسال شد! تا ۳۰ ثانیه دیگر در لیست اجراها ظاهر می‌شود.');
+      setTimeout(loadRunsAndHistory, 6000);
+    } else {
+      const err = await r.json().catch(() => ({}));
+      throw new Error(err.message || `HTTP ${r.status}`);
+    }
+  } catch (e) {
+    toast('خطا در ارسال فرمان ضبط: ' + e.message, '#ef4444');
+  }
+}
+
+function runBuiltInSelfTest() {
+  dispatchRecordWorkflow({
+    title: 'SelfTest_AudioVideo',
+    url: 'test://builtin',
+    platform: 'generic',
+    duration_minutes: '1',
+    record_mode: 'video_audio',
+    guest_name: 'Tester',
+    extra_json: '{}'
+  });
+}
+
+function runClassNow(idx) {
+  const c = currentSchedules.classes[idx];
+  const mins = prompt(`مدت ضبط فوری برای «${c.title}» (به دقیقه):`, String(c.duration_minutes));
+  if (!mins) return;
+  dispatchRecordWorkflow({
+    title: c.title,
+    url: c.url,
+    platform: c.platform || 'generic',
+    duration_minutes: String(parseInt(mins, 10) || 2),
+    record_mode: c.record_mode || 'video_audio',
+    guest_name: c.guest_name || 'دانشجو',
+    extra_json: '{}'
+  });
+}
+
+function testRecordFormNow() {
+  const title = document.getElementById('cTitle').value.trim() || 'Test_Recording';
+  const url = document.getElementById('cUrl').value.trim();
+  if (!url) { toast('ابتدا لینک تست را در فیلد «لینک مستقیم کلاس» وارد کنید', '#ef4444'); return; }
+  dispatchRecordWorkflow({
+    title: '[TEST] ' + title,
+    url,
+    platform: document.getElementById('cPlatform').value,
+    duration_minutes: '2',
+    record_mode: document.getElementById('cMode').value,
+    guest_name: document.getElementById('cGuest').value.trim() || 'دانشجو',
+    extra_json: '{}'
+  });
+}
+
+async function triggerSchedulerNow() {
+  const cfg = getCfg();
+  if (!cfg.owner || !cfg.repo || !cfg.token) { toast('ابتدا به گیت‌هاب متصل شوید', '#ef4444'); return; }
+  const r = await fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}/actions/workflows/scheduler.yml/dispatches`, {
+    method: 'POST',
+    headers: ghHeaders(cfg.token),
+    body: JSON.stringify({ ref: defaultBranch })
+  });
+  if (r.status === 204) {
+    toast('⏰ زمان‌بند به صورت دستی اجرا شد');
+    setTimeout(loadRunsAndHistory, 5000);
+  } else {
+    toast('خطا در اجرای زمان‌بند: HTTP ' + r.status, '#ef4444');
+  }
+}
+
+async function loadRunsAndHistory() {
+  const cfg = getCfg();
+  if (!cfg.owner || !cfg.repo || !cfg.token) return;
+
+  try {
+    const hr = await fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/history.json?ref=${defaultBranch}&t=${Date.now()}`, {
+      headers: ghHeaders(cfg.token)
+    });
+    if (hr.ok) {
+      const hd = await hr.json();
+      const parsed = JSON.parse(base64ToUtf8(hd.content));
+      const recs = parsed.recordings || [];
+      const htb = document.getElementById('historyBody');
+      if (!recs.length) {
+        htb.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);">هنوز هیچ جلسه‌ای ضبط نشده است.</td></tr>';
+      } else {
+        htb.innerHTML = recs.slice(0, 20).map(item => `
+          <tr>
+            <td dir="ltr">${escapeHtml(item.started_at_tehran)}</td>
+            <td><strong>${escapeHtml(item.title)}</strong></td>
+            <td>${Math.floor((item.duration_sec||0)/60)}m ${Math.round((item.duration_sec||0)%60)}s</td>
+            <td dir="ltr">${item.mp3_mb || 0} MB / ${item.mp4_mb || 0} MB</td>
+            <td>
+              ${item.has_audio ? '<span class="badge b-green">🔊 صدا OK</span>' : '<span class="badge b-red">🔇 بی‌صدا</span>'}
+              ${item.telegram_uploaded ? '<span class="badge b-blue">✈️ تلگرام OK</span>' : '<span class="badge b-amber">آرشیو گیت‌هاب</span>'}
+            </td>
+            <td>${item.run_url ? `<a href="${item.run_url}" target="_blank">مشاهده و دانلود ↗</a>` : '—'}</td>
+          </tr>
+        `).join('');
+      }
+    }
+  } catch (e) { console.warn(e); }
+
+  try {
+    const rr = await fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}/actions/runs?per_page=10`, {
+      headers: ghHeaders(cfg.token)
+    });
+    if (rr.ok) {
+      const rd = await rr.json();
+      const runs = rd.workflow_runs || [];
+      const rtb = document.getElementById('runsBody');
+      if (!runs.length) {
+        rtb.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);">اجرایی یافت نشد.</td></tr>';
+      } else {
+        rtb.innerHTML = runs.map(run => {
+          const stClass = run.status === 'completed' ? (run.conclusion === 'success' ? 'b-green' : 'b-red') : 'b-amber';
+          return `
+            <tr>
+              <td>${escapeHtml(run.name)}</td>
+              <td><span class="badge ${stClass}">${escapeHtml(run.status)}</span></td>
+              <td>${escapeHtml(run.conclusion || 'در حال اجرا...')}</td>
+              <td dir="ltr">${new Date(run.created_at).toLocaleString('fa-IR')}</td>
+              <td><a href="${run.html_url}" target="_blank">باز کردن در GitHub ↗</a></td>
+            </tr>
+          `;
+        }).join('');
+      }
+    }
+  } catch (e) { console.warn(e); }
+}
+
+(function init() {
+  // Auto-detect owner/repo when hosted on GitHub Pages
+  if (location.hostname.endsWith('.github.io')) {
+    const autoOwner = location.hostname.replace('.github.io', '');
+    const autoRepo = location.pathname.split('/').filter(Boolean)[0] || '';
+    if (autoOwner) document.getElementById('ghOwner').value = autoOwner;
+    if (autoRepo) document.getElementById('ghRepo').value = autoRepo;
+  }
+  const saved = localStorage.getItem('acr_cfg');
+  if (saved) {
+    try {
+      const cfg = JSON.parse(saved);
+      if (cfg.owner) document.getElementById('ghOwner').value = cfg.owner;
+      if (cfg.repo) document.getElementById('ghRepo').value = cfg.repo;
+      if (cfg.token) document.getElementById('ghToken').value = cfg.token;
+      if (cfg.owner && cfg.repo && cfg.token) connectAndLoad();
+    } catch (e) {}
+  }
+})();
+</script>
+</body>
+</html>

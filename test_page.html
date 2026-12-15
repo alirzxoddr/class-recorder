@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>صفحه تست خودکار صدا و تصویر</title>
+  <style>
+    body {
+      margin: 0; height: 100vh; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      background: linear-gradient(135deg, #0f172a, #1e3a8a, #0f766e);
+      color: #f8fafc; font-family: Tahoma, sans-serif; text-align: center;
+    }
+    .box {
+      background: rgba(15, 23, 42, 0.72); border: 2px solid #38bdf8;
+      border-radius: 20px; padding: 32px 48px; box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+    }
+    h1 { margin: 0 0 12px; font-size: 32px; color: #38bdf8; }
+    #clock { font-size: 54px; font-weight: bold; font-family: monospace; margin: 14px 0; color: #4ade80; }
+    #audioState { font-size: 20px; color: #fde047; margin-top: 8px; }
+    canvas { margin-top: 18px; border-radius: 12px; background: #020617; border: 1px solid #334155; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1>Auto Class Recorder — تست زنده صدا و تصویر</h1>
+    <div id="clock">00:00:00</div>
+    <div id="audioState">در حال راه‌اندازی صدا...</div>
+    <canvas id="viz" width="640" height="140"></canvas>
+  </div>
+  <script>
+    const clockEl = document.getElementById('clock');
+    const audioEl = document.getElementById('audioState');
+    const canvas = document.getElementById('viz');
+    const ctx = canvas.getContext('2d');
+
+    let sec = 0;
+    setInterval(() => {
+      sec++;
+      const now = new Date();
+      clockEl.textContent = now.toISOString().substr(11, 8) + '  (+' + sec + 's)';
+    }, 1000);
+
+    // Animated waveform
+    let t = 0;
+    function draw() {
+      ctx.fillStyle = '#020617';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let x = 0; x < canvas.width; x++) {
+        const y = 70 + Math.sin(x * 0.03 + t) * 40 * Math.cos(t * 0.4);
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      t += 0.12;
+      requestAnimationFrame(draw);
+    }
+    draw();
+
+    // Web Audio API pleasant repeating chord/beeps so PulseAudio captures real audible sound
+    function startAudio() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ac = new AudioCtx();
+        const notes = [440, 523.25, 659.25, 587.33];
+        let idx = 0;
+
+        function playBeep() {
+          if (ac.state === 'suspended') ac.resume();
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = notes[idx % notes.length];
+          gain.gain.setValueAtTime(0.001, ac.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.28, ac.currentTime + 0.05);
+          gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.75);
+          osc.connect(gain);
+          gain.connect(ac.destination);
+          osc.start();
+          osc.stop(ac.currentTime + 0.8);
+          idx++;
+        }
+        playBeep();
+        setInterval(playBeep, 1500);
+        audioEl.textContent = '🔊 سیگنال صوتی تست فعال است (440-659 Hz)';
+      } catch (e) {
+        audioEl.textContent = 'خطای صدا: ' + e.message;
+      }
+    }
+    window.addEventListener('load', startAudio);
+    document.addEventListener('click', startAudio, { once: true });
+  </script>
+</body>
+</html>

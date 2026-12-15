@@ -1,0 +1,54 @@
+name: Class Schedule Checker
+
+on:
+  schedule:
+    # Runs every 5 minutes (UTC); scripts/scheduler.py evaluates Iran Time (UTC+03:30)
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: class-scheduler
+  cancel-in-progress: false
+
+jobs:
+  check-schedule:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install requests
+        run: pip install requests==2.32.3
+
+      - name: Check schedules & dispatch recordings
+        env:
+          GH_PAT: ${{ secrets.GH_PAT }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python scripts/scheduler.py
+
+      - name: Commit updated state.json if changed
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          git config user.name "Auto Class Recorder Bot"
+          git config user.email "bot@users.noreply.github.com"
+          if ! git diff --quiet state.json; then
+            git add state.json
+            git commit -m "chore: mark triggered class in state.json [skip ci]"
+            for i in 1 2 3; do
+              git pull --rebase origin "$BRANCH" && git push origin "$BRANCH" && break
+              sleep 3
+            done
+          fi
