@@ -1,23 +1,5 @@
 {
   "timezone": "Asia/Tehran",
   "utc_offset_minutes": 210,
-  "classes": [
-    {
-      "id": "demo-class-01",
-      "title": "کلاس نمونه (غیرفعال - جهت آشنایی)",
-      "url": "test://builtin",
-      "platform": "generic",
-      "schedule_type": "weekly",
-      "days": [
-        "sat",
-        "mon"
-      ],
-      "date": "",
-      "start_time": "08:00",
-      "duration_minutes": 90,
-      "record_mode": "video_audio",
-      "guest_name": "دانشجو",
-      "enabled": false
-    }
-  ]
+  "classes": []
 }
