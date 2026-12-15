@@ -19,24 +19,6 @@
       "record_mode": "video_audio",
       "guest_name": "علیرضا بیات 2",
       "enabled": true
-    },
-    {
-      "id": "cls-mxp1x6is",
-      "title": "تست",
-      "url": "https://my.bigbluebutton.com/rooms/23x-wmn-y1a-kji/join",
-      "platform": "bbb",
-      "schedule_type": "once",
-      "days": [
-        "sat",
-        "mon",
-        "wed"
-      ],
-      "date": "2026-12-15",
-      "start_time": "22:17",
-      "duration_minutes": 1,
-      "record_mode": "video_audio",
-      "guest_name": "علیرضا بیات 2",
-      "enabled": true
     }
   ]
 }
