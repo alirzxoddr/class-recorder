@@ -1,5 +1,24 @@
 {
   "timezone": "Asia/Tehran",
   "utc_offset_minutes": 210,
-  "classes": []
+  "classes": [
+    {
+      "id": "cls-mxp1oz81",
+      "title": "بیوشیمی -دکتر خلیلی",
+      "url": "https://www.skyroom.online/ch/virtualtums/dentsch-class2",
+      "platform": "skyroom",
+      "schedule_type": "weekly",
+      "days": [
+        "sat",
+        "mon",
+        "wed"
+      ],
+      "date": "",
+      "start_time": "08:00",
+      "duration_minutes": 130,
+      "record_mode": "video_audio",
+      "guest_name": "علیرضا بیات 2",
+      "enabled": true
+    }
+  ]
 }
