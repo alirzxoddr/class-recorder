@@ -2,6 +2,21 @@
   "recordings": [
     {
       "title": "[TEST] Test_Recording",
+      "platform": "bbb",
+      "mode": "video_audio",
+      "started_at_tehran": "2026-12-15 20:36",
+      "duration_sec": 119.8,
+      "mp3_mb": 0.91,
+      "mp4_mb": 1.87,
+      "has_audio": true,
+      "max_volume_db": -1.4,
+      "telegram_uploaded": true,
+      "status": "success",
+      "error": "",
+      "run_url": "https://github.com/alirzxoddr/class-recorder/actions/runs/49597635785"
+    },
+    {
+      "title": "[TEST] Test_Recording",
       "platform": "skyroom",
       "mode": "video_audio",
       "started_at_tehran": "2026-12-15 20:25",
