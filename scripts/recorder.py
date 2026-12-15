@@ -1,4 +1,4 @@
-"""Headless Linux Cloud Class Recorder (Xvfb + PulseAudio + Playwright + FFmpeg)."""
+"""Headless Linux Cloud Class Recorder (Xvfb + PulseAudio + Playwright + FFmpeg) with Auto-Stop."""
 import datetime
 import html
 import json
@@ -23,6 +23,37 @@ from uploader import (
 TEHRAN_TZ = datetime.timezone(datetime.timedelta(hours=3, minutes=30))
 OUT_DIR = Path("output")
 
+# Phrases that clearly indicate the instructor ended the class or disconnected the room
+END_SESSION_PHRASES = [
+    # BigBlueButton (FA / EN)
+    "این جلسه به پایان رسید",
+    "جلسه به پایان رسید",
+    "نشست به پایان رسید",
+    "کلاس به پایان رسید",
+    "شما از جلسه خارج شدید",
+    "شما از کلاس خارج شدید",
+    "شما از نشست خارج شدید",
+    "this session has ended",
+    "meeting has ended",
+    "the meeting has ended",
+    "session has ended",
+    "you have been logged out",
+    "you have left the meeting",
+    "you have been removed from the meeting",
+    "host has ended the meeting",
+    "host ended the meeting",
+    # Skyroom (FA / EN)
+    "اتاق بسته شد",
+    "اتاق بسته شده",
+    "اتاق غیرفعال است",
+    "شما از اتاق خارج شدید",
+    "room is closed",
+    # Google Meet
+    "you left the meeting",
+    "the call ended",
+    "everyone else has left",
+]
+
 
 def tehran_now() -> datetime.datetime:
     return datetime.datetime.now(TEHRAN_TZ)
@@ -43,7 +74,6 @@ def setup_pulseaudio():
     subprocess.run(["pulseaudio", "--kill"], stderr=subprocess.DEVNULL, stdout=subprocess.DEVNULL)
     time.sleep(1)
 
-    # Start minimal headless PulseAudio daemon (no hardware soundcard or DBus required)
     subprocess.Popen(
         [
             "pulseaudio", "--daemonize=no", "-n",
@@ -56,7 +86,6 @@ def setup_pulseaudio():
     )
     time.sleep(2)
 
-    # Verify daemon responded; fallback to standard --start if needed
     check = subprocess.run(["pactl", "list", "short", "sources"], capture_output=True, text=True)
     if check.returncode != 0 or "virtual_speaker.monitor" not in check.stdout:
         subprocess.run(["pulseaudio", "--start", "--exit-idle-time=-1", "--disallow-exit"], stderr=subprocess.DEVNULL)
@@ -114,7 +143,7 @@ def start_ffmpeg(mkv_path: Path, record_mode: str, duration_sec: int, log_handle
             str(mkv_path)
         ]
 
-    print(f"[FFmpeg] Starting recording ({record_mode}) for {duration_sec}s -> {mkv_path}")
+    print(f"[FFmpeg] Starting recording ({record_mode}) for max {duration_sec}s -> {mkv_path}")
     return subprocess.Popen(
         cmd,
         stdin=subprocess.PIPE,
@@ -146,11 +175,35 @@ def stop_ffmpeg_gracefully(proc):
     print("[FFmpeg] Stopped cleanly.")
 
 
+def detect_session_ended(page, initial_room_url: str, platform: str) -> str:
+    """Returns a non-empty reason string if the class session appears to have ended."""
+    try:
+        if page.is_closed():
+            return "page_closed"
+
+        cur_url = (page.url or "").lower()
+        init_url = (initial_room_url or "").lower()
+
+        # Check URL redirect away from active BBB client back to join/logout/feedback screen
+        if platform == "bbb" and "html5client" in init_url and "html5client" not in cur_url:
+            if any(k in cur_url for k in ["/join", "logout", "feedback", "ended"]):
+                return f"redirected_to_lobby ({cur_url[:60]})"
+
+        # Inspect visible text on the page
+        body_text = page.evaluate("() => (document.body && document.body.innerText) ? document.body.innerText.slice(0, 4000) : ''")
+        lower_text = (body_text or "").lower()
+        for phrase in END_SESSION_PHRASES:
+            if phrase in lower_text:
+                return f"phrase_detected ({phrase})"
+    except Exception:
+        pass
+    return ""
+
+
 def postprocess_media(mkv_path: Path, base_name: str, record_mode: str):
     mp3_path = OUT_DIR / f"{base_name}.mp3"
     mp4_path = OUT_DIR / f"{base_name}.mp4"
 
-    # 1. Extract lightweight voice-optimized MP3 (ideal for notes & Whisper transcription)
     subprocess.run(
         [
             "ffmpeg", "-y", "-i", str(mkv_path),
@@ -160,7 +213,6 @@ def postprocess_media(mkv_path: Path, base_name: str, record_mode: str):
         check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
     )
 
-    # 2. Remux MKV -> faststart MP4 if video_audio mode
     if record_mode != "audio_only":
         subprocess.run(
             [
@@ -217,6 +269,7 @@ def main():
 
     wait_seconds = int(extra.get("wait_seconds", 0) or 0)
     join_selector = str(extra.get("join_selector", "") or "")
+    auto_stop = extra.get("auto_stop", True)
     username = os.environ.get("CLASS_USERNAME", "") or str(extra.get("username", "") or "")
     password = os.environ.get("CLASS_PASSWORD", "") or str(extra.get("password", "") or "")
 
@@ -245,6 +298,7 @@ def main():
     ffmpeg_proc = None
     ffmpeg_log = None
     status = "success"
+    stop_reason = "timer"
     error_msg = ""
 
     if tg_token and tg_chat:
@@ -252,7 +306,7 @@ def main():
             tg_token, tg_chat,
             f"🎬 <b>شروع ضبط خودکار کلاس</b>\n"
             f"📚 درس: <b>{safe_title_html}</b>\n"
-            f"⏱ مدت: {duration_min} دقیقه\n"
+            f"⏱ حداکثر مدت: {duration_min} دقیقه (با توقف خودکار پایان جلسه)\n"
             f"🖥️ سامانه: {html.escape(platform)}\n"
             f"🕒 زمان شروع (تهران): {started_at.strftime('%Y-%m-%d %H:%M')}"
         )
@@ -299,6 +353,8 @@ def main():
                 join_selector=join_selector,
             )
 
+            initial_room_url = page.url or ""
+
             try:
                 page.screenshot(path=str(screenshot_path))
                 print(f"[Recorder] Saved preview screenshot -> {screenshot_path}")
@@ -312,17 +368,40 @@ def main():
 
             ffmpeg_proc = start_ffmpeg(mkv_path, record_mode, duration_sec, ffmpeg_log)
 
-            end_ts = time.time() + duration_sec
+            start_ts = time.time()
+            end_ts = start_ts + duration_sec
+            ended_hits = 0
+            # Enable Auto-Stop only for real URLs (not test://builtin)
+            enable_auto_stop = bool(auto_stop) and (url != "test://builtin")
+
             while time.time() < end_ts:
                 if ffmpeg_proc.poll() is not None:
                     print("[Recorder] FFmpeg finished.")
                     break
+
                 remaining = end_ts - time.time()
                 time.sleep(min(20, max(1, remaining)))
+
+                # Subtle mouse wiggle to prevent idle kick
                 try:
-                    page.mouse.move(10, 10)
+                    if not page.is_closed():
+                        page.mouse.move(10, 10)
                 except Exception:
                     pass
+
+                # Check if instructor ended the session (after initial 40s grace period)
+                elapsed = time.time() - start_ts
+                if enable_auto_stop and elapsed >= 40:
+                    reason = detect_session_ended(page, initial_room_url, platform)
+                    if reason:
+                        ended_hits += 1
+                        print(f"[Auto-Stop] End signal {ended_hits}/3: {reason}")
+                        if ended_hits >= 3:
+                            stop_reason = f"session_ended: {reason}"
+                            print(f"[Auto-Stop] Confirmed class ended ({reason}). Stopping recording cleanly...")
+                            break
+                    else:
+                        ended_hits = 0
 
             stop_ffmpeg_gracefully(ffmpeg_proc)
             browser.close()
@@ -353,13 +432,15 @@ def main():
         if mp4_path and mp4_path.exists():
             mp4_mb = round(mp4_path.stat().st_size / (1024 * 1024), 2)
 
-        print(f"[Recorder] Done! Duration={real_duration:.1f}s | MP3={mp3_mb}MB | MP4={mp4_mb}MB | Audio={audio_info}")
+        print(f"[Recorder] Done! Duration={real_duration:.1f}s | Stop={stop_reason} | MP3={mp3_mb}MB | MP4={mp4_mb}MB | Audio={audio_info}")
 
         audio_badge = f"✅ صدا دریافت شد ({audio_info['max_volume']} dB)" if audio_info["has_audio"] else "⚠️ صدا بسیار ضعیف یا بی‌صدا بود"
+        stop_badge = "🛑 توقف خودکار (پایان جلسه توسط استاد)" if stop_reason.startswith("session_ended") else "⏱ پایان تایمر تعیین‌شده"
         summary_caption = (
             f"📚 <b>{safe_title_html}</b>\n"
             f"🕒 تاریخ: {started_at.strftime('%Y-%m-%d %H:%M')} (تهران)\n"
             f"⏱ مدت واقعی: {int(real_duration // 60)} دقیقه و {int(real_duration % 60)} ثانیه\n"
+            f"📌 علت توقف: {stop_badge}\n"
             f"🔊 وضعیت صدا: {audio_badge}"
         )
 
@@ -385,6 +466,7 @@ def main():
         "mode": record_mode,
         "started_at_tehran": started_at.strftime("%Y-%m-%d %H:%M"),
         "duration_sec": round(real_duration, 1),
+        "stop_reason": stop_reason,
         "mp3_mb": mp3_mb,
         "mp4_mb": mp4_mb,
         "has_audio": audio_info["has_audio"],
