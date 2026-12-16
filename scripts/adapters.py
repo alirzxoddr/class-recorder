@@ -1,5 +1,4 @@
 """Platform-specific join & audio-enable adapters for Playwright."""
-import os
 import time
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs, urlencode, urlunparse
@@ -25,6 +24,8 @@ def safe_fill(page, selectors, value, timeout=3000, log=print):
         try:
             loc = page.locator(sel).first
             if loc.is_visible(timeout=timeout):
+                loc.click(timeout=timeout)
+                loc.fill("", timeout=timeout)
                 loc.fill(value, timeout=timeout)
                 log(f"[Adapter] Filled {sel}")
                 return True
@@ -98,7 +99,125 @@ def join_class(page, url: str, platform: str, guest_name: str = "دانشجو",
         pass
 
 
+def _fill_skyroom_nickname_modal(page, nickname: str, log=print) -> bool:
+    """Finds Skyroom's Nickname popup input (ignoring chat box), fills it, and clicks OK."""
+    nickname = (nickname or "").strip()
+    if len(nickname) < 3:
+        nickname = "دانشجو"
+
+    modal_input_selectors = [
+        '.dlg input',
+        '.dialog input',
+        '.modal input',
+        '[role="dialog"] input',
+        'input[name="nickname"]',
+        'input[name="nick"]',
+        'input[placeholder*="Nickname" i]',
+        'input[placeholder*="نام"]',
+    ]
+
+    ok_selectors = [
+        '.dlg button:has-text("OK")',
+        '.dlg button:has-text("تایید")',
+        '.dlg button:has-text("تأیید")',
+        '.dialog button:has-text("OK")',
+        '.dialog button:has-text("تایید")',
+        '[role="dialog"] button:has-text("OK")',
+        '[role="dialog"] button:has-text("تایید")',
+        'button:has-text("OK")',
+        'button:has-text("تایید")',
+        'button:has-text("تأیید")',
+        'button:has-text("باشه")',
+        '.btn-ok',
+    ]
+
+    # Wait up to ~30s for the Nickname modal to appear inside the loaded room
+    for attempt in range(15):
+        target_input = None
+
+        # 1. Try explicit modal selectors first
+        for sel in modal_input_selectors:
+            try:
+                loc = page.locator(sel).first
+                if loc.is_visible(timeout=500):
+                    target_input = loc
+                    log(f"[Adapter/Skyroom] Found nickname input via: {sel}")
+                    break
+            except Exception:
+                continue
+
+        # 2. Fallback: find visible input in page excluding chat/search fields
+        if target_input is None:
+            try:
+                has_nick_modal = page.locator(
+                    'text=/Nickname|نام مستعار|نام نمایشی|3 characters/i'
+                ).first.is_visible(timeout=500)
+                if has_nick_modal:
+                    inputs = page.locator(
+                        'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"])'
+                    )
+                    count = inputs.count()
+                    for i in range(count):
+                        cand = inputs.nth(i)
+                        if not cand.is_visible(timeout=300):
+                            continue
+                        ph = (cand.get_attribute("placeholder") or "").lower()
+                        if "message" in ph or "پیام" in ph or "search" in ph or "جستجو" in ph:
+                            continue
+                        target_input = cand
+                        log(f"[Adapter/Skyroom] Found nickname input via fallback index={i}")
+                        break
+            except Exception:
+                pass
+
+        if target_input is not None:
+            try:
+                target_input.click(timeout=3000)
+                time.sleep(0.3)
+                target_input.fill("", timeout=3000)
+                target_input.type(nickname, delay=40)
+                time.sleep(0.5)
+
+                cur_val = target_input.input_value(timeout=2000)
+                if len(cur_val.strip()) < 3:
+                    target_input.fill(nickname, timeout=3000)
+                    time.sleep(0.3)
+
+                log(f"[Adapter/Skyroom] Entered nickname: {nickname}")
+
+                clicked_ok = safe_click(page, ok_selectors, timeout=2500, log=log)
+                if not clicked_ok:
+                    target_input.press("Enter")
+                    log("[Adapter/Skyroom] Pressed Enter on nickname input")
+
+                time.sleep(2.5)
+
+                still_open = False
+                try:
+                    still_open = page.locator(
+                        'text=/Nickname|نام مستعار|3 characters/i'
+                    ).first.is_visible(timeout=1000)
+                except Exception:
+                    still_open = False
+
+                if not still_open:
+                    log("[Adapter/Skyroom] Nickname modal dismissed successfully!")
+                    return True
+                else:
+                    log("[Adapter/Skyroom] Modal still open, retrying...")
+            except Exception as e:
+                log(f"[Adapter/Skyroom] Error filling nickname (attempt {attempt + 1}): {e}")
+
+        time.sleep(2)
+
+    return False
+
+
 def _handle_skyroom(page, guest_name, username, password, log):
+    nickname = (guest_name or "").strip()
+    if len(nickname) < 3:
+        nickname = "دانشجو"
+
     if username and password:
         safe_fill(page, ['input[name="username"]', 'input[type="text"]', '#username'], username, log=log)
         safe_fill(page, ['input[name="password"]', 'input[type="password"]', '#password'], password, log=log)
@@ -108,28 +227,18 @@ def _handle_skyroom(page, guest_name, username, password, log):
             'button:has-text("مهمان")',
             'a:has-text("مهمان")',
             'button:has-text("Guest")',
-            '#btn_guest'
-        ], timeout=5000, log=log)
-        time.sleep(2)
-        safe_fill(page, [
-            'input[placeholder*="نام"]',
-            'input[name="nickname"]',
-            'input[type="text"]'
-        ], guest_name or "دانشجو", timeout=4000, log=log)
-        safe_click(page, [
-            'button:has-text("ورود")',
-            'button:has-text("ادامه")',
-            'button:has-text("Enter")',
-            'button[type="submit"]'
-        ], timeout=4000, log=log)
+            'a:has-text("Guest")',
+            '#btn_guest',
+        ], timeout=6000, log=log)
 
-    time.sleep(6)
-    safe_click(page, [
-        'button:has-text("تایید")',
-        'button:has-text("باشه")',
-        'button:has-text("OK")',
-        '.btn-ok'
-    ], timeout=3000, log=log)
+    handled = _fill_skyroom_nickname_modal(page, nickname, log=log)
+    if not handled:
+        safe_click(page, [
+            'button:has-text("تایید")',
+            'button:has-text("باشه")',
+            'button:has-text("OK")',
+            '.btn-ok',
+        ], timeout=3000, log=log)
 
 
 def _handle_bbb(page, guest_name, username, password, log):
@@ -220,3 +329,4 @@ def _handle_generic(page, log):
         }""")
     except Exception:
         pass
+        
